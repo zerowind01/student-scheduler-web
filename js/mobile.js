@@ -5539,6 +5539,7 @@
     safeBind('btnCancelMobileSchedule', 'click', closeMobileScheduleModal);
     safeBind('formMobileSchedule', 'submit', handleSaveMobileSchedule);
     safeBind('btnDeleteMobileSchedule', 'click', handleDeleteMobileSchedule);
+    safeBind('btnCancelMobileMakeup', 'click', handleCancelMobileMakeupFromModal);
 
     // 重复排课选择联动
     safeBind('selectMobileRepeatRule', 'change', (e) => {
@@ -6444,7 +6445,6 @@
                 ${plan
                   ? `<button class="lm-mini-btn" data-home-makeup-edit="${plan.id}">改期</button>`
                   : `<button class="lm-mini-btn" data-home-makeup="${s.id}">排补课</button>`}
-                <button class="lm-mini-btn" data-home-makeup-cancel="${s.id}" style="background:#fff2f4;color:#d5304f">取消补课</button>
               </div>
             </div>`;
           }).join('')}`;
@@ -6453,11 +6453,6 @@
           if (mkEditBtn) {
             const plan = schedules.find((x) => x.id === mkEditBtn.getAttribute('data-home-makeup-edit'));
             if (plan && typeof openMobileScheduleModalForEdit === 'function') openMobileScheduleModalForEdit(plan);
-            return;
-          }
-          const mkCancelBtn = e.target.closest('[data-home-makeup-cancel]');
-          if (mkCancelBtn) {
-            cancelMakeup(mkCancelBtn.getAttribute('data-home-makeup-cancel'));
             return;
           }
           const mkBtn = e.target.closest('[data-home-makeup]');
@@ -7522,6 +7517,10 @@
     const delBtn = document.getElementById('btnDeleteMobileSchedule');
     if (delBtn) delBtn.classList.add('hidden');
 
+    // 补课模式才露标题栏删除图标：点它 = 这节不补了（关表单 + 取消补课）
+    const cancelMkBtn = document.getElementById('btnCancelMobileMakeup');
+    if (cancelMkBtn) cancelMkBtn.classList.toggle('hidden', !preset);
+
     // 重复排课：仅新增时显示。补课是「一对一核销」，天然只排一节 → 直接藏掉，避免排出一个系列
     const repeatBlock = document.getElementById('mobileRepeatOptionsBlock');
     const ruleEl = document.getElementById('selectMobileRepeatRule');
@@ -7596,6 +7595,10 @@
 
     const delBtn = document.getElementById('btnDeleteMobileSchedule');
     if (delBtn) delBtn.classList.remove('hidden');
+
+    // 编辑模式不露补课取消图标（删课走底部删除按钮，源课回待补，见 AGENTS 第 22 条）
+    const cancelMkBtn = document.getElementById('btnCancelMobileMakeup');
+    if (cancelMkBtn) cancelMkBtn.classList.add('hidden');
 
     // 编辑模式隐藏重复排课块，改为显示系列批量修改块（若属于系列）
     const repeatBlock = document.getElementById('mobileRepeatOptionsBlock');
@@ -7926,6 +7929,15 @@
       closeMobileScheduleModal();
       renderCalendar();
     });
+  }
+
+  // 排补课表单标题栏的删除图标：这节不补了。先关表单再取消，toast 才不会被弹层盖住。
+  function handleCancelMobileMakeupFromModal() {
+    const makeupEl = document.getElementById('inputMobileMakeupOfId');
+    const makeupId = makeupEl ? makeupEl.value : '';
+    if (!makeupId) return;
+    closeMobileScheduleModal();
+    cancelMakeup(makeupId);
   }
 
   // 弹窗动效由 CSS 单一系统驱动（@starting-style 提供进场起点，.lm-modal-closing 触发退场）。

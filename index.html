@@ -576,9 +576,14 @@
           <i class="fa-solid fa-calendar-plus text-base"></i>
           <h3 id="modalScheduleTitle" class="font-bold text-sm sm:text-base">安排新课程</h3>
         </div>
-        <button id="btnCloseScheduleModal" aria-label="关闭" class="text-white/80 hover:text-white transition">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <div class="flex items-center gap-3">
+          <button type="button" id="btnCancelMakeup" aria-label="取消补课" title="取消补课" class="text-rose-300 hover:text-rose-200 transition hidden">
+            <i class="fa-solid fa-trash-can text-lg"></i>
+          </button>
+          <button id="btnCloseScheduleModal" aria-label="关闭" class="text-white/80 hover:text-white transition">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
       </div>
 
       <form id="formSchedule" autocomplete="off" class="p-5 space-y-3.5 text-xs">
@@ -1430,7 +1435,7 @@
   </div>
 
   <!-- JavaScript 代码 -->
-  <script src="js/app.js?v=94"></script>
+  <script src="js/app.js?v=95"></script>
   <script>
     // PWA：注册 Service Worker（file:// 打开时跳过）
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

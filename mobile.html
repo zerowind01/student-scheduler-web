@@ -445,9 +445,14 @@
     <div class="bg-white lm-sheet w-full max-h-[92vh] overflow-y-auto p-5 space-y-3.5 text-xs transform transition-all modal-box">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
         <h3 id="modalMobileScheduleTitle" class="font-bold text-base text-slate-800">安排新课程</h3>
-        <button id="btnCloseMobileSchedule" aria-label="关闭" class="text-slate-400 hover:text-slate-700 transition">
-          <i class="fa-solid fa-xmark text-xl"></i>
-        </button>
+        <div class="flex items-center gap-3">
+          <button type="button" id="btnCancelMobileMakeup" aria-label="取消补课" title="取消补课" class="text-rose-500 hover:text-rose-600 transition hidden">
+            <i class="fa-solid fa-trash-can text-xl"></i>
+          </button>
+          <button id="btnCloseMobileSchedule" aria-label="关闭" class="text-slate-400 hover:text-slate-700 transition">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
       </div>
 
       <form id="formMobileSchedule" autocomplete="off" class="space-y-3">
@@ -945,7 +950,7 @@
     </div>
   </div>
 
-  <script src="js/mobile.js?v=109"></script>
+  <script src="js/mobile.js?v=110"></script>
   <!-- 老师访问码登录遮罩（管理员数据加载后自动隐藏） -->
   <div id="teacherLoginGate" class="hidden fixed inset-0 z-[90] lm-gate flex flex-col items-center justify-center px-8">
     <div class="w-14 h-14 rounded-2xl bg-[#111111] flex items-center justify-center text-white shadow-lg mb-4">

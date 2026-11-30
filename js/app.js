@@ -3648,6 +3648,7 @@
     safeBind('btnCancelScheduleModal', 'click', closeScheduleModal);
     safeBind('formSchedule', 'submit', handleSaveSchedule);
     safeBind('btnDeleteSchedule', 'click', handleDeleteSchedule);
+    safeBind('btnCancelMakeup', 'click', handleCancelMakeupFromModal);
 
     // 重复排课选择联动
     safeBind('selectRepeatRule', 'change', (e) => {
@@ -4293,12 +4294,9 @@
               ? `<span class="text-[11px] font-bold shrink-0" style="color:#2E5D68">已排补课 ${escAttr(makeupPlanLabel(plan))}</span>`
               : `<span class="text-[11px] font-semibold text-[#a8a29e] shrink-0">${age.text}请假</span>${age.chip}`}
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${plan
-              ? `<button class="lm-mini-btn dash-makeup-edit-btn" data-id="${plan.id}">改期</button>`
-              : `<button class="lm-mini-btn dash-makeup-btn" data-id="${s.id}">排补课</button>`}
-            <button class="lm-mini-btn dash-makeup-cancel-btn" data-id="${s.id}" style="background:#fff2f4;color:#d5304f">取消补课</button>
-          </div>
+          ${plan
+            ? `<button class="lm-mini-btn dash-makeup-edit-btn shrink-0" data-id="${plan.id}">改期</button>`
+            : `<button class="lm-mini-btn dash-makeup-btn shrink-0" data-id="${s.id}">排补课</button>`}
         </div>`;
       }).join('');
       mkListEl.querySelectorAll('.dash-makeup-btn').forEach((btn) => {
@@ -4313,9 +4311,6 @@
           const mk = schedules.find((x) => x.id === btn.getAttribute('data-id'));
           if (mk) openScheduleModalForEdit(mk);
         });
-      });
-      mkListEl.querySelectorAll('.dash-makeup-cancel-btn').forEach((btn) => {
-        btn.addEventListener('click', () => cancelMakeup(btn.getAttribute('data-id')));
       });
     }
 
@@ -6796,6 +6791,10 @@
     const delBtn = document.getElementById('btnDeleteSchedule');
     if (delBtn) delBtn.classList.add('hidden');
 
+    // 补课模式才露标题栏删除图标：点它 = 这节不补了（关表单 + 取消补课）
+    const cancelMkBtn = document.getElementById('btnCancelMakeup');
+    if (cancelMkBtn) cancelMkBtn.classList.toggle('hidden', !preset);
+
     // 重复排课：仅新增时显示，默认"不重复"，结束日期默认3个月后。
     // 补课是一对一核销，天然只排一节 → 直接藏掉，避免排出一整个系列。
     const repeatBlock = document.getElementById('repeatOptionsBlock');
@@ -6896,6 +6895,10 @@
     // 课卡颜色跟随学员，排课弹窗不再提供单独选色
     const delBtn = document.getElementById('btnDeleteSchedule');
     if (delBtn) delBtn.classList.remove('hidden');
+
+    // 编辑模式不露补课取消图标（删课走底部删除按钮，源课回待补，见 AGENTS 第 22 条）
+    const cancelMkBtn = document.getElementById('btnCancelMakeup');
+    if (cancelMkBtn) cancelMkBtn.classList.add('hidden');
 
     // 编辑模式隐藏重复排课块，改为显示"系列批量修改"块（若属于系列）
     const repeatBlock = document.getElementById('repeatOptionsBlock');
@@ -7116,6 +7119,15 @@
     const sch = schedules.find((s) => s.id === schId);
     if (!sch) return;
     deleteScheduleWithScope(sch, () => closeScheduleModal());
+  }
+
+  // 排补课表单标题栏的删除图标：这节不补了。先关表单再取消，toast 才不会被弹层盖住。
+  function handleCancelMakeupFromModal() {
+    const makeupEl = document.getElementById('inputMakeupOfId');
+    const makeupId = makeupEl ? makeupEl.value : '';
+    if (!makeupId) return;
+    closeScheduleModal();
+    cancelMakeup(makeupId);
   }
 
   // ==========================================

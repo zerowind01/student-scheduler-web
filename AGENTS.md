@@ -1476,3 +1476,16 @@ npx wrangler pages deploy . --project-name lesson-mate --branch main --commit-di
     - 守卫：只接受请假态源课；已被核销（`madeUpById`）的拒绝并 toast 提示先撤销那节补课。
       一次 `pushUndo` 包住整件事（删计划课 + 清标记），可撤销；toast 报删了几节已排补课。
     - 版本 app.js v94 / mobile.js v109 / sw v157。
+
+86. **「取消补课」从列表移到排补课表单标题栏（2026-11-30，Jackson：列表按钮太占位置）**
+    - 列表恢复单按钮：待补卡每行只剩「排补课 / 改期」，`cancelMakeup()` 函数本身不动，
+      只是触发点从列表按钮改成排补课表单标题栏的删除图标。
+    - 图标：排课弹窗标题栏右上角、关闭 × 左侧，玫红垃圾桶 `fa-trash-can`（桌面 `#btnCancelMakeup` /
+      手机 `#btnCancelMobileMakeup`，`title="取消补课"`）。只在「安排补课」模式显示
+      （`openScheduleModalForNew` / `openMobileScheduleModalForNew` 里按 `preset` 切显隐）；
+      编辑模式隐藏（改期表单删课走底部删除按钮，源课回待补，见第 22 条，不改口径）。
+    - 点击走 `handleCancelMakeupFromModal` / `handleCancelMobileMakeupFromModal`：
+      读隐藏域 `#inputMakeupOfId` / `#inputMobileMakeupOfId` 拿源课 id，
+      **先关表单再调 `cancelMakeup(id)`**（toast 才不会被弹层盖住）。
+      语义与第 85 条一致：清标记 + 已排补课课次一并删，已核销的仍拒绝。
+    - 版本 app.js v95 / mobile.js v110 / sw v158。
