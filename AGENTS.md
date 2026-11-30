@@ -1463,3 +1463,16 @@ npx wrangler pages deploy . --project-name lesson-mate --branch main --commit-di
       本地安全、旗立着等重试；⑤ 换码后旧旗清掉、新码拉取正常。
     - 版本 app.js v93 / mobile.js v108 / sw v156。
     - 版本 app.js v92 / mobile.js v107 / sw v155。
+
+85. **待补清单每行加「取消补课」按钮（2026-11-30，Jackson）**
+    - 入口：桌面看板待补卡（`#dashMakeupCard`）与手机首页待补卡（`#mobileHomeMakeup`），
+      每行在「排补课 / 改期」旁再给一个玫红底 mini 按钮「取消补课」（`.lm-mini-btn` + 内联
+      `#fff2f4/#d5304f`，沿用站内「待补课」玫红，不新增 CSS 类、不走 Tailwind 重生成）。
+    - 语义：`cancelMakeup(scheduleId)`（两端各一份，同语义）。点一下 = 这节假不补了：
+      ① 源课 `needMakeup = false`，从待补池消失；② **已排定的补课课次一并删掉**（只删
+      `status === SCHEDULED` 的计划课；排课不扣课时、已排课无流水，删了不退课时，见第 38 条）。
+      与既有的 `setNeedMakeup(false)`（「取消补课标记」）的区别：那个只清标记，留下的补课课次
+      会继续挂在日历上，之后被消课还会把源课核销成「已补课」，与「不补了」矛盾。
+    - 守卫：只接受请假态源课；已被核销（`madeUpById`）的拒绝并 toast 提示先撤销那节补课。
+      一次 `pushUndo` 包住整件事（删计划课 + 清标记），可撤销；toast 报删了几节已排补课。
+    - 版本 app.js v94 / mobile.js v109 / sw v157。

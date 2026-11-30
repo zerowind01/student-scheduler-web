@@ -4094,6 +4094,32 @@
     if (window.uiAnim) window.uiAnim.flashSchedule(sch.id);
   }
 
+  // 待补清单里的「取消补课」：这节假不补了。已排定的补课课次一并删掉 ——
+  // 它只因补课而存在；排课不扣课时、已排课无流水，删了不退课时（见 AGENTS 第 38 条）。
+  // 与 setNeedMakeup(false) 的区别：那个只清标记，留下的补课课次会继续挂在日历上，
+  // 之后被消课还会把源课核销成「已补课」，与「不补了」矛盾。
+  function cancelMakeup(scheduleId) {
+    const sch = schedules.find((s) => s.id === scheduleId);
+    if (!sch || sch.status !== SCHEDULE_STATUS.STUDENT_LEAVE) return;
+    if (sch.madeUpById) {
+      showToast('该请假课已被补课核销，请先撤销那节补课');
+      return;
+    }
+    pushUndo(`取消补课 ${sch.studentName}`, sch.id);
+    const plans = schedules.filter((s) => s && s.makeupOfId === sch.id && s.status === SCHEDULE_STATUS.SCHEDULED);
+    plans.forEach((p) => {
+      checkInLogs = checkInLogs.filter((l) => l.scheduleId !== p.id);
+      cleanupMakeupLinks(p.id);
+    });
+    schedules = schedules.filter((s) => !(s.makeupOfId === sch.id && s.status === SCHEDULE_STATUS.SCHEDULED));
+    sch.needMakeup = false;
+    syncMakeupLink(sch);
+    saveData();
+    refreshMobileAll();
+    offerUndo(plans.length ? `已取消补课（已删除 ${plans.length} 节已排补课）` : '已取消补课', `取消补课 ${sch.studentName}`);
+    if (window.uiAnim) window.uiAnim.flashSchedule(sch.id);
+  }
+
   function revertScheduleStatus(scheduleId) {
     const sch = schedules.find((s) => s.id === scheduleId);
     if (!sch || sch.status === SCHEDULE_STATUS.SCHEDULED) return;
@@ -6418,6 +6444,7 @@
                 ${plan
                   ? `<button class="lm-mini-btn" data-home-makeup-edit="${plan.id}">改期</button>`
                   : `<button class="lm-mini-btn" data-home-makeup="${s.id}">排补课</button>`}
+                <button class="lm-mini-btn" data-home-makeup-cancel="${s.id}" style="background:#fff2f4;color:#d5304f">取消补课</button>
               </div>
             </div>`;
           }).join('')}`;
@@ -6426,6 +6453,11 @@
           if (mkEditBtn) {
             const plan = schedules.find((x) => x.id === mkEditBtn.getAttribute('data-home-makeup-edit'));
             if (plan && typeof openMobileScheduleModalForEdit === 'function') openMobileScheduleModalForEdit(plan);
+            return;
+          }
+          const mkCancelBtn = e.target.closest('[data-home-makeup-cancel]');
+          if (mkCancelBtn) {
+            cancelMakeup(mkCancelBtn.getAttribute('data-home-makeup-cancel'));
             return;
           }
           const mkBtn = e.target.closest('[data-home-makeup]');
