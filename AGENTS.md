@@ -1489,3 +1489,22 @@ npx wrangler pages deploy . --project-name lesson-mate --branch main --commit-di
       **先关表单再调 `cancelMakeup(id)`**（toast 才不会被弹层盖住）。
       语义与第 85 条一致：清标记 + 已排补课课次一并删，已核销的仍拒绝。
     - 版本 app.js v95 / mobile.js v110 / sw v158。
+
+87. **工作台「完结待收款」单独成栏，放在主列表下方，绿色 + 打勾图标**（2026-12-08，Jackson）
+    - 口径：只有 `status === 'done'` 的项目进完结栏；进行中（ongoing）与已归档（archived）留在主列表。
+      完结栏是「位置」不是「状态」—— 点「完结」后项目移入该栏，点「收款并归档」后状态变 archived，
+      自然回到主列表（灰色已归档），不用另写迁移逻辑。KPI 与列表标题仍按全量算（标题数 = 主列表 + 完结栏）。
+    - 栏目空时整块不渲染（不留空标题占位），与待补清单第 25 条同口径；主列表空时仍给空态块
+      （有完结项目时写「暂无进行中的项目」，否则沿用旧文案）。
+    - 绿色用站内「已收」同款 `#047857`：栏目标题（`fa-circle-check` + 「完结待收款」+ `N 个项目 · M 场`）
+      与卡内状态文案（`fa-check` + 「完成待收款」）都是它；`extProjectStatusMeta` 的 done 配色
+      由琥珀 `#b45309/#fffbeb` 改成绿 `#047857/#ecfdf5`（只影响项目卡，`sm.bg` 本来就没人用）。
+    - 卡片模板与事件绑定两端各抽成一份共用：桌面 `projectCardHtml` / `bindProjectCardEvents`
+     （`renderPageWorkbench` 内），手机 `mobileExtGroupHtml`（`renderMobileWorkbench` 内）。
+      完结栏里的卡仍可点开/编辑/快速记/收款并归档（同一套 `data-ext-*` / `data-mext-*` 入口）；
+      「完结」按钮在 done 态本来就是 disabled 的，保持。手机端靠 `box.onclick` 事件委托，
+      完结卡在 `box` 内就自动生效，不用另绑。
+    - 老师视角（第 82 条）继续生效：完结栏里的项目同样按当前老师视角过滤（`scopedProjects` 切出来的
+      `groups` 再分栏），全校视角卡片上标负责老师名；`extOpenOrgs` / `mobileExtOpen` 的展开态
+      跟着项目走，完结前后不丢失。
+    - 版本 app.js v96 / mobile.js v111 / sw v159。核对脚本 `tmp/done-section-check.mjs`。

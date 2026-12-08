@@ -3185,7 +3185,8 @@
   // 项目状态徽章（与电脑端同构）
   function extProjectStatusMeta(p) {
     const s = String((p && p.status) || 'ongoing');
-    if (s === 'done') return { text: '完成待收款', bg: '#fffbeb', fg: '#b45309' };
+    // 2026-12-08 第 87 条：完结待收款用绿色（站内「已收」同款 #047857）+ 打勾图标显示
+    if (s === 'done') return { text: '完成待收款', bg: '#ecfdf5', fg: '#047857' };
     if (s === 'archived') return { text: '已归档', bg: '#f5f5f4', fg: '#57534e' };
     return { text: '进行中', bg: '#eff6ff', fg: '#1d4ed8' };
   }
@@ -8034,6 +8035,10 @@
       .filter((g) => mobileExtFilter === 'all' || g.items.length)
       .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'zh'));
 
+    // 2026-12-08 第 87 条：完结待收款（done）单独成栏，放在主列表下方；主列表只留进行中 + 已归档。
+    const mainGroups = groups.filter((g) => g.status !== 'done');
+    const doneGroups = groups.filter((g) => g.status === 'done');
+
     const chip = (v, t) => {
       const on = mobileExtFilter === v;
       return `<button data-mext-filter="${v}" class="flex-1 py-2 rounded-xl text-[11.5px] font-bold transition"
@@ -8069,7 +8074,8 @@
       </div>`;
     };
 
-    const groupHtml = groups.map((g) => {
+    // 项目卡（主列表与完结栏共用同一份模板）
+    const mobileExtGroupHtml = (g) => {
       const open = mobileExtOpen.has(g.key);
       const payTxt = g.unpaid > 0 ? '待收' : '已收'; // 手机卡头窄，金额已有小计，这里只留状态
       const payColor = g.unpaid > 0 ? '#b45309' : '#047857';
@@ -8078,13 +8084,17 @@
       const tName = (!tFilter || tFilter === 'all') ? mobileExtTeacherName(g.teacherId) : '';
       const done = g.status === 'done';
       const archived = g.status === 'archived';
+      // 完结卡：状态文案用绿色 + 打勾图标（第 87 条）
+      const statusHtml = done
+        ? `<span style="color:${sm.fg}"><i class="fa-solid fa-check text-[10px]"></i> ${sm.text}</span>`
+        : `<span style="color:${sm.fg}">${sm.text}</span>`;
       return `
       <div class="lm-ext-unit" data-mext-group="${extEsc(g.key)}">
         <button type="button" data-mext-toggle="${extEsc(g.key)}" aria-expanded="${open ? 'true' : 'false'}" class="w-full text-left p-3.5 flex items-center gap-2.5 active:bg-[#faf8f3] transition">
           <div class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center" style="background:#f5f3ff"><i class="fa-solid fa-folder-open text-[11px] text-[#6d28d9]"></i></div>
           <div class="flex-1 min-w-0">
             <div class="text-[13.5px] font-black text-[#111111] truncate">${extEsc(g.org)}</div>
-            <div class="text-[10.5px] font-semibold text-[#9c9fa5] mt-0.5 truncate">${tName ? extEsc(tName) + ' · ' : ''}${extEsc(g.name)} · ${g.items.length} 场 · <span style="color:${sm.fg}">${sm.text}</span> · <span style="color:${payColor}">${payTxt}</span></div>
+            <div class="text-[10.5px] font-semibold text-[#9c9fa5] mt-0.5 truncate">${tName ? extEsc(tName) + ' · ' : ''}${extEsc(g.name)} · ${g.items.length} 场 · ${statusHtml} · <span style="color:${payColor}">${payTxt}</span></div>
           </div>
           <div class="shrink-0 text-right text-[15px] font-black text-[#111111]">${extMoney(g.total)}</div>
           <i class="fa-solid fa-chevron-down text-[10px] text-[#c4bfb7] transition-transform ${open ? 'rotate-180' : ''}"></i>
@@ -8102,7 +8112,7 @@
           ${g.items.map(rowHtml).join('')}
         </div>
       </div>`;
-    }).join('');
+    };
 
     box.innerHTML = `
       <div class="lm-card p-4">
@@ -8137,11 +8147,19 @@
           <i class="fa-solid fa-folder-plus text-[11px]"></i> 新建项目
         </button>
       </div>
-      ${groups.length ? `<div class="space-y-2">${groupHtml}</div>` : `
+      ${mainGroups.length ? `<div class="space-y-2">${mainGroups.map(mobileExtGroupHtml).join('')}</div>` : `
         <div class="lm-card p-8 text-center">
           <i class="fa-solid fa-folder-open text-xl text-[#d6d3d1] mb-2 block"></i>
-          <div class="text-[11.5px] font-semibold text-[#9c9fa5]">${groups.length ? '这个筛选下没有记录' : extProjects.length ? '这个项目下还没有活动' : '还没有项目，先建一个项目'}</div>
+          <div class="text-[11.5px] font-semibold text-[#9c9fa5]">${doneGroups.length ? '暂无进行中的项目' : extProjects.length ? '这个项目下还没有活动' : '还没有项目，先建一个项目'}</div>
         </div>`}
+      ${doneGroups.length ? `
+      <div class="space-y-2" id="mExtDoneSection">
+        <div class="flex items-center justify-between px-1 pt-1">
+          <div class="font-bold text-[13px] flex items-center gap-1.5" style="color:#047857"><i class="fa-solid fa-circle-check"></i>完结待收款</div>
+          <div class="text-[10.5px] font-semibold" style="color:#047857">${doneGroups.length} 个项目 · ${doneGroups.reduce((n, g) => n + g.items.length, 0)} 场</div>
+        </div>
+        ${doneGroups.map(mobileExtGroupHtml).join('')}
+      </div>` : ''}
     `;
 
     // 老师视角下拉（卡片每次重绘，元素是新的，直接绑 change 即可；该老师被删时静默回退全校）

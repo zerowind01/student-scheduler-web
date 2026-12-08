@@ -3087,7 +3087,8 @@
   // 项目状态徽章（与电脑/手机共用一套文案与颜色）
   function extProjectStatusMeta(p) {
     const s = String((p && p.status) || 'ongoing');
-    if (s === 'done') return { text: '完成待收款', bg: '#fffbeb', fg: '#b45309' };
+    // 2026-12-08 第 87 条：完结待收款用绿色（站内「已收」同款 #047857）+ 打勾图标显示
+    if (s === 'done') return { text: '完成待收款', bg: '#ecfdf5', fg: '#047857' };
     if (s === 'archived') return { text: '已归档', bg: '#f5f5f4', fg: '#57534e' };
     return { text: '进行中', bg: '#eff6ff', fg: '#1d4ed8' };
   }
@@ -5129,17 +5130,9 @@
       titleEl.textContent = `${tName ? tName + '的项目' : '全部项目'} · ${fLabel} ${rows.length} 场`;
     }
 
-    if (!groups.length) {
-      listBody.innerHTML = `
-        <div class="py-16 text-center xl:col-span-2 bg-white border border-[#efe9e0] rounded-2xl">
-          <i class="fa-solid fa-briefcase text-2xl text-[#d6d3d1] mb-2 block"></i>
-          <div class="text-[12px] text-[#a8a29e] font-semibold">${groups.length ? '这个筛选下没有记录' : extProjects.length ? '这个项目下还没有活动' : '还没有项目，先建一个项目'}</div>
-          <button id="btnExtEmptyAdd" class="mt-3 px-3.5 py-1.5 rounded-xl bg-[#111111] text-white text-[11px] font-bold">新建项目</button>
-        </div>`;
-      const b = document.getElementById('btnExtEmptyAdd');
-      if (b) b.addEventListener('click', () => openExtProjectForm());
-      return;
-    }
+    // 2026-12-08 第 87 条：完结待收款（done）单独成栏，放在主列表下方；主列表只留进行中 + 已归档。
+    const mainGroups = groups.filter((g) => g.status !== 'done');
+    const doneGroups = groups.filter((g) => g.status === 'done');
 
     // 2026-11-26 新操作逻辑：先建项目，再点开项目卡记活动明细。
     // 卡片维度是项目，卡面给「项目名 / 单位 / N 场 · 收款状态 / 小计」，点开才铺每一次活动。
@@ -5165,7 +5158,8 @@
       </div>`;
     };
 
-    listBody.innerHTML = groups.map((g) => {
+    // 项目卡（主列表与完结栏共用同一份模板）
+    const projectCardHtml = (g) => {
       const open = extOpenOrgs.has(g.key);
       const payTxt = g.unpaid > 0 ? `待收 ${extMoney(g.unpaid)}` : '已收';
       const payColor = g.unpaid > 0 ? '#b45309' : '#047857';
@@ -5174,13 +5168,17 @@
       const tName = (!extTeacherFilter || extTeacherFilter === 'all') ? extTeacherName(g.teacherId) : '';
       const done = g.status === 'done';
       const archived = g.status === 'archived';
+      // 完结卡：状态文案用绿色 + 打勾图标（第 87 条）
+      const statusHtml = done
+        ? `<span style="color:${sm.fg}"><i class="fa-solid fa-check text-[10px]"></i> ${sm.text}</span>`
+        : `<span style="color:${sm.fg}">${sm.text}</span>`;
       return `
       <div class="bg-white border border-[#efe9e0] rounded-2xl overflow-hidden" data-ext-group="${extEsc(g.key)}">
         <button type="button" data-ext-toggle="${extEsc(g.key)}" aria-expanded="${open ? 'true' : 'false'}" class="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-[#faf8f3] transition">
           <div class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center bg-[#f5f3ff]"><i class="fa-solid fa-folder-open text-[12px] text-[#6d28d9]"></i></div>
           <div class="flex-1 min-w-0">
             <div class="text-[13.5px] font-black text-[#111111] truncate">${extEsc(g.org)}</div>
-            <div class="text-[10.5px] font-semibold text-[#a8a29e] mt-0.5 truncate">${tName ? extEsc(tName) + ' · ' : ''}${extEsc(g.name)} · ${g.items.length} 场 · <span style="color:${sm.fg}">${sm.text}</span> · <span style="color:${payColor}">${payTxt}</span></div>
+            <div class="text-[10.5px] font-semibold text-[#a8a29e] mt-0.5 truncate">${tName ? extEsc(tName) + ' · ' : ''}${extEsc(g.name)} · ${g.items.length} 场 · ${statusHtml} · <span style="color:${payColor}">${payTxt}</span></div>
           </div>
           <div class="shrink-0 text-right text-[15px] font-black text-[#111111]">${extMoney(g.total)}</div>
           <i class="fa-solid fa-chevron-down text-[10px] text-[#c4bfb7] transition-transform ${open ? 'rotate-180' : ''}"></i>
@@ -5198,42 +5196,78 @@
           ${g.items.map((x) => rowHtml(x, g.name)).join('')}
         </div>
       </div>`;
-    }).join('');
+    };
 
-    listBody.querySelectorAll('[data-ext-toggle]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-ext-toggle');
-        if (extOpenOrgs.has(key)) extOpenOrgs.delete(key); else extOpenOrgs.add(key);
-        renderPageWorkbench();
+    // 卡内事件绑定（主列表与完结栏共用同一套 data-* 入口）
+    const bindProjectCardEvents = (container) => {
+      container.querySelectorAll('[data-ext-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-ext-toggle');
+          if (extOpenOrgs.has(key)) extOpenOrgs.delete(key); else extOpenOrgs.add(key);
+          renderPageWorkbench();
+        });
       });
-    });
-    listBody.querySelectorAll('[data-ext-add]').forEach((btn) => {
-      btn.addEventListener('click', () => openExtIncomeForm('', btn.getAttribute('data-ext-add')));
-    });
-    listBody.querySelectorAll('[data-ext-quick]').forEach((btn) => {
-      btn.addEventListener('click', () => quickAddExtIncome(btn.getAttribute('data-ext-quick')));
-    });
-    listBody.querySelectorAll('[data-ext-project-edit]').forEach((btn) => {
-      btn.addEventListener('click', () => openExtProjectForm(btn.getAttribute('data-ext-project-edit')));
-    });
-    listBody.querySelectorAll('[data-ext-project-finish]').forEach((btn) => {
-      btn.addEventListener('click', () => setExtProjectStatus(btn.getAttribute('data-ext-project-finish'), 'done'));
-    });
-    listBody.querySelectorAll('[data-ext-project-archive]').forEach((btn) => {
-      btn.addEventListener('click', () => setExtProjectStatus(btn.getAttribute('data-ext-project-archive'), 'archived'));
-    });
-    listBody.querySelectorAll('[data-ext-row]').forEach((row) => {
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('[data-ext-edit]')) return;
-        openExtIncomeForm(row.getAttribute('data-ext-row'));
+      container.querySelectorAll('[data-ext-add]').forEach((btn) => {
+        btn.addEventListener('click', () => openExtIncomeForm('', btn.getAttribute('data-ext-add')));
       });
-    });
-    listBody.querySelectorAll('[data-ext-edit]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openExtIncomeForm(btn.getAttribute('data-ext-edit'));
+      container.querySelectorAll('[data-ext-quick]').forEach((btn) => {
+        btn.addEventListener('click', () => quickAddExtIncome(btn.getAttribute('data-ext-quick')));
       });
-    });
+      container.querySelectorAll('[data-ext-project-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => openExtProjectForm(btn.getAttribute('data-ext-project-edit')));
+      });
+      container.querySelectorAll('[data-ext-project-finish]').forEach((btn) => {
+        btn.addEventListener('click', () => setExtProjectStatus(btn.getAttribute('data-ext-project-finish'), 'done'));
+      });
+      container.querySelectorAll('[data-ext-project-archive]').forEach((btn) => {
+        btn.addEventListener('click', () => setExtProjectStatus(btn.getAttribute('data-ext-project-archive'), 'archived'));
+      });
+      container.querySelectorAll('[data-ext-row]').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-ext-edit]')) return;
+          openExtIncomeForm(row.getAttribute('data-ext-row'));
+        });
+      });
+      container.querySelectorAll('[data-ext-edit]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openExtIncomeForm(btn.getAttribute('data-ext-edit'));
+        });
+      });
+    };
+
+    if (!mainGroups.length) {
+      let mainEmptyText = '还没有项目，先建一个项目';
+      if (doneGroups.length) mainEmptyText = '暂无进行中的项目';
+      else if (extProjects.length) mainEmptyText = '这个项目下还没有活动';
+      listBody.innerHTML = `
+        <div class="py-16 text-center xl:col-span-2 bg-white border border-[#efe9e0] rounded-2xl">
+          <i class="fa-solid fa-briefcase text-2xl text-[#d6d3d1] mb-2 block"></i>
+          <div class="text-[12px] text-[#a8a29e] font-semibold">${mainEmptyText}</div>
+          <button id="btnExtEmptyAdd" class="mt-3 px-3.5 py-1.5 rounded-xl bg-[#111111] text-white text-[11px] font-bold">新建项目</button>
+        </div>`;
+      const b = document.getElementById('btnExtEmptyAdd');
+      if (b) b.addEventListener('click', () => openExtProjectForm());
+    } else {
+      listBody.innerHTML = mainGroups.map(projectCardHtml).join('');
+      bindProjectCardEvents(listBody);
+    }
+
+    // 完结待收款栏：空时整块不渲染（不留空标题占位），与待补清单第 25 条同口径
+    const doneSection = document.getElementById('extDoneSection');
+    const doneBody = document.getElementById('extDoneBody');
+    const doneCountEl = document.getElementById('extDoneCount');
+    if (doneSection && doneBody) {
+      doneSection.classList.toggle('hidden', doneGroups.length === 0);
+      if (doneGroups.length) {
+        const doneRows = doneGroups.reduce((n, g) => n + g.items.length, 0);
+        if (doneCountEl) doneCountEl.textContent = `${doneGroups.length} 个项目 · ${doneRows} 场`;
+        doneBody.innerHTML = doneGroups.map(projectCardHtml).join('');
+        bindProjectCardEvents(doneBody);
+      } else {
+        doneBody.innerHTML = '';
+      }
+    }
   }
 
 

@@ -446,6 +446,13 @@
           </div>
         </div>
         <div id="extListBody" class="grid grid-cols-1 xl:grid-cols-2 gap-3"><!-- 一项目一张卡，点开看活动明细 --></div>
+        <div id="extDoneSection" class="hidden">
+          <div class="flex items-center justify-between px-1">
+            <div class="font-bold text-[13px] flex items-center gap-1.5" style="color:#047857"><i class="fa-solid fa-circle-check"></i>完结待收款</div>
+            <div id="extDoneCount" class="text-[11px] font-semibold" style="color:#047857"></div>
+          </div>
+          <div id="extDoneBody" class="grid grid-cols-1 xl:grid-cols-2 gap-3 mt-2"><!-- 完结待收款的项目卡 --></div>
+        </div>
       </div>
     </section>
 
@@ -1435,7 +1442,7 @@
   </div>
 
   <!-- JavaScript 代码 -->
-  <script src="js/app.js?v=95"></script>
+  <script src="js/app.js?v=96"></script>
   <script>
     // PWA：注册 Service Worker（file:// 打开时跳过）
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
