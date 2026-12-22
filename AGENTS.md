@@ -1508,3 +1508,16 @@ npx wrangler pages deploy . --project-name lesson-mate --branch main --commit-di
       `groups` 再分栏），全校视角卡片上标负责老师名；`extOpenOrgs` / `mobileExtOpen` 的展开态
       跟着项目走，完结前后不丢失。
     - 版本 app.js v96 / mobile.js v111 / sw v159。核对脚本 `tmp/done-section-check.mjs`。
+
+88. **往日的待上课课显示「待消课」，不是「待上课」**（2026-12-22，Jackson 报）
+    - 症状：昨天的课没点消课，今天翻回去看徽章还是黑底「待上课」。
+    - 根因：手机端 `resolveStatusKey` 只在 `isToday` 时才判 `due`（待消课），
+      看别的日期一律落 `todo`；桌面端月视图右栏徽章 / 事件行 title / 两端课程菜单
+      状态文案同样只分已消课/请假/待上课三态，没看日期。
+    - 口径：**日期 < 今天且状态 scheduled = 待消课**（课已上完、就差点消课）；
+      今天按结束时间判（与 `pendingExpired` 一致）；未来才是待上课。
+      `pendingIgnored`（手动忽略催办）不影响徽章口径，只影响催办列表。
+    - 修法：手机 `resolveStatusKey` 加 `s.date < todayStr0()` → `due`；
+      桌面月视图右栏徽章、事件行 title、两端课程菜单状态文案走 `pendingExpired()` 判待消课
+      （徽章黄底 `#FDE68A/#7C4A03`，与手机 `lm-tag-due` 同色）。
+    - 版本 app.js v97 / mobile.js v112 / sw v160。

@@ -6485,8 +6485,8 @@
   }
 
   // 状态判定：done / leave / leavePend / leaveDone / live / due / todo（首页今日课时与日历共用一份口径）。
-  // isToday=false（在看别的日期）时不标「待消课」——那些课只是还没走到，标了会误导。
-  // 「正在上课」同样只在今天才标：不看日期只比时间，会把别的日期同一时间段的课全标成正在上课。
+  // 往日的待上课课 = 待消课（课已经上完、就差点消课）；未来的才是待上课。
+  // 「正在上课」只在今天才标：不看日期只比时间，会把别的日期同一时间段的课全标成正在上课。
   // 请假再分三态：待补（needMakeup 且未补）/ 已补（补课已核销）/ 普通请假（用户选了不补）。
   function resolveStatusKey(s, isToday) {
     if (s.status === SCHEDULE_STATUS.COMPLETED) return 'done';
@@ -6503,6 +6503,7 @@
     const endHM = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
     if (isToday && nowHM >= (s.startTime || '00:00') && nowHM < endHM) return 'live';
     if (isToday && nowHM >= endHM) return 'due';
+    if (s.date && s.date < todayStr0()) return 'due';
     return 'todo';
   }
 
@@ -8689,7 +8690,9 @@
         ? (makePlan
           ? `学员请假 🏖️ · 已排补课 ${makeupPlanLabel(makePlan)}`
           : (isPendingMakeup(schedule) ? '学员请假 🏖️ · 待补课' : (isMakeupDone(schedule) ? '学员请假 🏖️ · 已补课' : '学员请假 🏖️')))
-        : (isMakeupLesson(schedule) ? '补课 · 待上课' : '待上课');
+        : pendingExpired(schedule)
+          ? (isMakeupLesson(schedule) ? '补课 · 待消课' : '待消课')
+          : (isMakeupLesson(schedule) ? '补课 · 待上课' : '待上课');
     const makeupSrc = isMakeupLesson(schedule) ? schedules.find((x) => x.id === schedule.makeupOfId) : null;
     const makeupDone = isMakeupDone(schedule) ? schedules.find((x) => x.id === schedule.madeUpById) : null;
 

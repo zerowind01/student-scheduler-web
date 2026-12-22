@@ -3885,7 +3885,7 @@
         const dotColor = CAL_DOT_COLORS[resolveScheduleTheme(s)] || CAL_DOT_COLORS.amber;
         const dotStyle = leave ? `box-shadow:inset 0 0 0 1.5px ${LEAVE_RED}` : `background:${dotColor}`;
         const label = [s.subject, s.studentName].filter(Boolean).join(' · ');
-        const state = done ? '已消课' : (leave ? '请假' : '待上课');
+        const state = done ? '已消课' : (leave ? '请假' : (pendingExpired(s, todayStr) ? '待消课' : '待上课'));
         return `<button type="button" class="month-ev${done ? ' is-done' : ''}${leave ? ' is-leave' : ''}" data-month-sch="${escAttr(s.id)}" title="${escAttr(`${s.startTime || ''} ${label}（${state}）`)}">
             <span class="month-ev-dot" style="${dotStyle}"></span>
             <span class="month-ev-time">${escAttr(s.startTime || '')}</span>
@@ -3942,7 +3942,9 @@
         ? '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#f5f2ec] text-[#78716c] shrink-0">已消课</span>'
         : leave
           ? '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-500 shrink-0">请假</span>'
-          : '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#111111] text-white shrink-0">待上课</span>';
+          : pendingExpired(s, todayStr)
+            ? '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0" style="background:#FDE68A;color:#7C4A03">待消课</span>'
+            : '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#111111] text-white shrink-0">待上课</span>';
       return `
       <button type="button" data-month-sch="${s.id}" class="w-full text-left bg-white border border-[#efe9e0] rounded-2xl p-3.5 flex items-center gap-3.5 hover:border-[#e3dbd0] transition">
         <div class="text-center shrink-0">
@@ -6443,7 +6445,9 @@
         ? (makePlan
           ? `学员请假 🏖️ · 已排补课 ${makeupPlanLabel(makePlan)}`
           : (isPendingMakeup(schedule) ? '学员请假 🏖️ · 待补课' : (isMakeupDone(schedule) ? '学员请假 🏖️ · 已补课' : '学员请假 🏖️')))
-        : (isMakeupLesson(schedule) ? '补课 · 待上课' : '待上课');
+        : pendingExpired(schedule)
+          ? (isMakeupLesson(schedule) ? '补课 · 待消课' : '待消课')
+          : (isMakeupLesson(schedule) ? '补课 · 待上课' : '待上课');
     const makeupSrc = isMakeupLesson(schedule) ? schedules.find((x) => x.id === schedule.makeupOfId) : null;
     const makeupDone = isMakeupDone(schedule) ? schedules.find((x) => x.id === schedule.madeUpById) : null;
 
